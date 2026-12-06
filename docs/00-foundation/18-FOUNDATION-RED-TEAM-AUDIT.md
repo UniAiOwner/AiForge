@@ -263,3 +263,17 @@ The following corrections were applied on the same feature branch after recordin
 These edits resolve the identified documentation ambiguities at the specification level. They do not implement workflow persistence, an MCP registry, idempotency storage, or a trusted human approval mechanism.
 
 A second pass must still verify that no legacy tool names or competing workflow state definitions remain elsewhere in the 17-document set.
+
+
+## 11. Second-pass consistency scan
+
+A repository-wide scan of Documents 01–17 was performed after remediation.
+
+- No legacy underscore-style MCP candidate names from the original Documents 02/04 tables remain.
+- Documents 02, 04, and 11 now use the dotted canonical tool names listed in Document 11.
+- Document 09 no longer defines a competing workflow-run state list; it references Document 13.
+- Document 13 now distinguishes workflow-run, stage-attempt, and host-operation lifecycles.
+- Document 11 no longer uses `request_id` as an alternative name for the idempotency key.
+- The ambiguous phrase “approved plan” no longer appears in Document 09.
+
+**Second-pass result:** The four identified documentation conflicts/ambiguities are corrected in the reviewed files. This was a targeted textual consistency scan plus read-back verification, not a formal schema parser or exhaustive semantic proof. The M0/M1 implementation gates in section 4 remain open and must be demonstrated with the actual host/runtime.
