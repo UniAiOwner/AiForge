@@ -1,0 +1,24 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "aiforge",
+  "displayName": "AiForge",
+  "version": "0.1.0",
+  "description": "The Intelligence Systems Foundry — specialist research, invention, architecture, and assurance capabilities for Antigravity.",
+  "suggestedPrompts": [
+    "Use AiForge to research and architect a new intelligent system.",
+    "Evaluate this intelligence-system design with evidence and explicit uncertainty.",
+    "Review an architecture for security, feasibility, and independent verification."
+  ],
+  "author": {
+    "name": "UniCore Technologies"
+  },
+  "license": "Proprietary",
+  "keywords": [
+    "intelligence-engineering",
+    "research",
+    "invention",
+    "architecture",
+    "assurance",
+    "antigravity"
+  ]
+}
