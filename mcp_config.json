@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "m0-node-probe": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/prototypes/node/server.mjs"]
+    },
+    "m0-python-probe": {
+      "command": "python3",
+      "args": ["${PLUGIN_ROOT}/prototypes/python/server.py"]
+    }
+  }
+}
