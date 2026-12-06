@@ -251,14 +251,14 @@ The following are candidate tools, not a claim of current implementation. Final 
 
 | Candidate tool | Purpose |
 |---|---|
-| `aiforge_project_get` | Retrieve a project's canonical summary and active revision references |
-| `aiforge_project_create` | Create a project record with validated metadata |
-| `aiforge_evidence_record` | Record a source or execution result with provenance and trust classification |
-| `aiforge_claim_evaluate` | Evaluate whether linked evidence supports a claim |
-| `aiforge_afir_validate` | Validate an AF-IR document against a declared schema version |
-| `aiforge_afir_publish_revision` | Create an immutable validated AF-IR revision |
-| `aiforge_plan_create` | Store a structured implementation plan |
-| `aiforge_assurance_record` | Record verification evidence and evaluation status |
+| `aiforge.project.get_context` | Retrieve a project's canonical summary and active revision references |
+| `aiforge.project.create` | Create a project record with validated metadata |
+| `aiforge.evidence.record` | Record a source or execution result with provenance and trust classification |
+| `aiforge.claim.evaluate` | Evaluate whether linked evidence supports a claim |
+| `aiforge.afir.validate` | Validate an AF-IR document against a declared schema version |
+| `aiforge.afir.publish` | Create an immutable validated AF-IR revision |
+| `aiforge.plan.create` | Store a structured implementation plan |
+| `aiforge.assurance.record_result` | Record verification evidence and evaluation status |
 
 The initial tool set must not imply that every listed tool exists today. Tool schemas, idempotency, authorization, and error semantics must be specified before implementation.
 
