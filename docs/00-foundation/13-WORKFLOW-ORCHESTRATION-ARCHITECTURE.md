@@ -57,13 +57,15 @@ The initial workflow may stop after the architecture plan. Code implementation i
 
 ## 5. Workflow state machine
 
-Candidate run states:
+Canonical workflow-run states:
 `draft → validated → ready → active → waiting_for_host → waiting_for_human → evaluating → completed`
 
-Exceptional states:
-`blocked`, `failed`, `cancelled`, `outcome_unknown`, `reconciliation_required`, `superseded`.
+Exceptional run states:
+`blocked`, `failed`, `cancelled`, and `superseded`. `outcome_unknown` and `reconciliation_required` describe a host-operation/handoff record; the workflow run enters or remains in `waiting_for_host` or `blocked` as appropriate until reconciliation determines the next legal transition. They are not substitutes for the run lifecycle.
 
-Each stage has states such as `pending`, `running`, `waiting`, `succeeded`, `failed`, `skipped`, `cancelled`. Legal transitions are validated centrally. A completed stage cannot be rewritten; corrections create a new attempt or superseding record.
+Stage-attempt states are separate: `pending`, `running`, `waiting`, `succeeded`, `failed`, `skipped`, and `cancelled`. A completed stage attempt is immutable; a rerun creates a new attempt. A host-operation record has its own lifecycle: `pending`, `dispatched`, `running`, `reported_success`, `reported_failure`, `outcome_unknown`, `reconciliation_required`, and `reconciled`. A host report is not independent verification.
+
+All transitions are validated centrally. This is the canonical lifecycle contract for Document 09 and all workflow implementations. Exact transition guards and terminal-state rules must be encoded in tests before workflow persistence is considered stable.
 
 ## 6. Checkpoints and resume
 
