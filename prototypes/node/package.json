@@ -1,0 +1,14 @@
+{
+  "name": "aiforge-m0-node-probe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Disposable Node.js MCP stdio prototype for AiForge M0 host feasibility.",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.1.12"
+  }
+}
