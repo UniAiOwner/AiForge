@@ -88,17 +88,16 @@ cd ../..
 
 For the first experiment, install dependencies in the local prototype directory. The eventual plugin distribution must define a supported dependency-provisioning approach; local development success alone does not solve installed-plugin dependency provisioning.
 
-### 5.3 Install Python prototype dependencies
-
-Use a dedicated virtual environment rather than modifying system Python:
+### 5.3 Check Python runtime provisioning
 
 ```bash
-python3 -m venv prototypes/python/.venv
-prototypes/python/.venv/bin/python -m pip install --upgrade pip
-prototypes/python/.venv/bin/python -m pip install -e prototypes/python
+uv --version
+python3 --version
 ```
 
-On Windows, use the environment's `Scripts/python.exe` path. The current plugin configuration invokes `python3` as a baseline probe; if that interpreter cannot import the package, record the failure and test a documented interpreter path override. Do not claim cross-platform support until this is resolved.
+The Python candidate is configured through `uv run` and sets `UV_PROJECT_ENVIRONMENT` to `${PLUGIN_DATA}/m0-python-venv`. This keeps the generated virtual environment outside the read-only plugin root. On first launch, `uv` resolves and installs the pinned `mcp==2.0.0` dependency into that environment.
+
+If `uv` is unavailable, mark the Python candidate **BLOCKED** for the configured path, record the installation friction, and do not silently substitute system Python. A later alternative (for example, a user-configured interpreter path) must be tested and documented separately.
 
 ### 5.4 Configure the plugin runtime
 
