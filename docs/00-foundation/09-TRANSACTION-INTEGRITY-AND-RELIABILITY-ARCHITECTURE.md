@@ -128,12 +128,9 @@ If metadata commit fails after the rename, the file is an orphan and can be garb
 
 Research, design, build, test, and host execution may take seconds or hours. They are not database transactions. A workflow run is a durable state machine with explicit checkpoints.
 
-Candidate states:
-`created → validated → planned → awaiting_host → host_running → outcome_reported → evaluating → completed`
+Workflow-run lifecycle is defined canonically in Document 13, section 5. This document does not define a second run-state vocabulary. Host-operation outcomes (including `outcome_unknown` and `reconciliation_required`) are tracked as child handoff/operation records and mapped to workflow-run transitions by that contract.
 
-Exceptional states include `blocked`, `cancelled`, `failed`, `outcome_unknown`, and `reconciliation_required`. Only legal transitions are accepted.
-
-Before asking Antigravity to perform a consequential operation, persist the approved plan and its constraints. After the host returns, record the host-reported result as such. A timeout or lost response does not prove the action failed; the workflow becomes `outcome_unknown`. Reconciliation requires fresh inspection or an explicit host result. Do not automatically repeat the action.
+Before asking Antigravity to perform a consequential operation, persist the exact plan revision, applicable policy evaluation, constraints, and any verified external decision reference. A plan or policy pass is not human approval or host permission. If trusted confirmation is unavailable, retain `approval_required` or `pending_external_confirmation`. After the host returns, record the host-reported result as such. A timeout or lost response does not prove the action failed; the workflow becomes `outcome_unknown`. Reconciliation requires fresh inspection or an explicit host result. Do not automatically repeat the action.
 
 Compensation is appropriate only when a safe, defined inverse exists. It is not a universal rollback mechanism. Use saga-style compensation only for workflows with documented compensating actions and human approval where risk requires it.
 
