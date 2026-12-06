@@ -247,3 +247,19 @@ These are not currently classified as P1/P2 conflicts, but they need explicit de
 **M0 readiness:** Not yet established.  
 **PR disposition:** Keep open and draft pending remediation and second-pass review.  
 **Merge recommendation:** Do not merge yet.
+
+
+## 10. Remediation status — first-pass findings
+
+The following corrections were applied on the same feature branch after recording the original findings:
+
+| Finding | Remediation | Status |
+|---|---|---|
+| AF-01 | Document 13 now defines separate workflow-run, stage-attempt, and host-operation lifecycles. Document 09 references the canonical lifecycle instead of defining a competing run-state list. | **Applied; second-pass verification pending** |
+| AF-02 | Documents 02 and 04 now use the canonical dotted MCP names defined in Document 11. | **Applied; repository-wide reference scan pending** |
+| AF-03 | Document 11 now separates per-invocation `request_id` from retry-stable `idempotency_key`, and distinguishes both from correlation/causation IDs. | **Applied; implementation contract tests pending** |
+| AF-04 | Document 09 now requires the exact plan revision, policy evaluation, constraints, and any verified external decision reference. It explicitly preserves pending approval states where trusted confirmation is unavailable. | **Applied; second-pass wording review pending** |
+
+These edits resolve the identified documentation ambiguities at the specification level. They do not implement workflow persistence, an MCP registry, idempotency storage, or a trusted human approval mechanism.
+
+A second pass must still verify that no legacy tool names or competing workflow state definitions remain elsewhere in the 17-document set.
