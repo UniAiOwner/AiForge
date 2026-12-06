@@ -5,8 +5,17 @@
       "args": ["${PLUGIN_ROOT}/prototypes/node/server.mjs"]
     },
     "m0-python-probe": {
-      "command": "python3",
-      "args": ["${PLUGIN_ROOT}/prototypes/python/server.py"]
+      "command": "uv",
+      "args": [
+        "run",
+        "--project",
+        "${PLUGIN_ROOT}/prototypes/python",
+        "python",
+        "${PLUGIN_ROOT}/prototypes/python/server.py"
+      ],
+      "env": {
+        "UV_PROJECT_ENVIRONMENT": "${PLUGIN_DATA}/m0-python-venv"
+      }
     }
   }
 }
