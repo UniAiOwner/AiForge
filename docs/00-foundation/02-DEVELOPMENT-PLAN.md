@@ -292,14 +292,14 @@ Start with a deliberately small set of domain tools. Exact names and schemas are
 
 | Candidate tool | Purpose | Initial boundary |
 |---|---|---|
-| `aiforge_project_create` | Create project context | Validated project metadata only |
-| `aiforge_project_get` | Retrieve project context | Read project records |
-| `aiforge_evidence_record` | Record supplied evidence | No autonomous web browsing implied |
-| `aiforge_claim_record` | Record a claim and evidence links | No automatic truth assertion |
-| `aiforge_afir_create` | Create an AF-IR revision | Schema-validated structured document |
-| `aiforge_afir_validate` | Validate AF-IR | Read/validate; no hidden mutation |
-| `aiforge_plan_create` | Create an implementation plan | Planning only; no execution |
-| `aiforge_verification_record` | Record verification evidence | Trust level requires supporting artifacts |
+| `aiforge.project.create` | Create project context | Validated project metadata only |
+| `aiforge.project.get_context` | Retrieve project context | Read project records |
+| `aiforge.evidence.record` | Record supplied evidence | No autonomous web browsing implied |
+| `aiforge.claim.evaluate` | Record a claim and evidence links | No automatic truth assertion |
+| `aiforge.afir.publish` | Create an AF-IR revision | Schema-validated structured document |
+| `aiforge.afir.validate` | Validate AF-IR | Read/validate; no hidden mutation |
+| `aiforge.plan.create` | Create an implementation plan | Planning only; no execution |
+| `aiforge.assurance.record_result` | Record verification evidence | Trust level requires supporting artifacts |
 
 Do not add general-purpose `execute`, `run_command`, `workspace_write`, or `approve_action` tools to the initial surface.
 
