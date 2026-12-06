@@ -1,0 +1,8 @@
+[project]
+name = "aiforge-m0-python-probe"
+version = "0.1.0"
+description = "Disposable Python MCP stdio prototype for AiForge M0 host feasibility."
+requires-python = ">=3.11"
+dependencies = [
+  "mcp==2.0.0"
+]
