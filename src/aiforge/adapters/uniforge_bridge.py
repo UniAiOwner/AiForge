@@ -6,6 +6,7 @@ adapter boundaries without transferring implementation ownership.
 
 from __future__ import annotations
 
+import importlib
 import os
 import sys
 from dataclasses import dataclass
@@ -39,19 +40,23 @@ class AdapterStatus:
     detail: str
 
 
+def _check_pkg_status(pkg_name: str, version: str) -> AdapterStatus:
+    try:
+        _ensure_pkg_on_path(pkg_name)
+        importlib.import_module(pkg_name)
+        return AdapterStatus(pkg_name, version, True, f"{pkg_name} importable")
+    except Exception as exc:
+        return AdapterStatus(pkg_name, version, False, type(exc).__name__)
+
+
 class UniVerifyAdapter:
     """Adapter for UniVerify (Z3 SMT formal proofs + Law-000 invariant guard)."""
 
     VERSION = "1.0.0"
 
     def status(self) -> AdapterStatus:
-        try:
-            _ensure_pkg_on_path("univerify")
-            import univerify  # noqa: F401
-
-            return AdapterStatus("univerify", self.VERSION, True, "univerify importable")
-        except Exception as exc:
-            return AdapterStatus("univerify", self.VERSION, False, type(exc).__name__)
+        """Check whether UniVerify is importable on the current host."""
+        return _check_pkg_status("univerify", self.VERSION)
 
     def check_formal_bounds(
         self,
@@ -91,13 +96,8 @@ class UniExecAdapter:
     VERSION = "1.0.0"
 
     def status(self) -> AdapterStatus:
-        try:
-            _ensure_pkg_on_path("uniexec")
-            import uniexec  # noqa: F401
-
-            return AdapterStatus("uniexec", self.VERSION, True, "uniexec importable")
-        except Exception as exc:
-            return AdapterStatus("uniexec", self.VERSION, False, type(exc).__name__)
+        """Check whether UniExec is importable on the current host."""
+        return _check_pkg_status("uniexec", self.VERSION)
 
     def run_sandbox_probe(self, *, command: list[str], cwd: Path) -> dict[str, Any]:
         """Execute a bounded Python probe via UniExecEngine under explicit PolicyContext."""
@@ -141,13 +141,8 @@ class UniMemoryAdapter:
     VERSION = "1.0.0"
 
     def status(self) -> AdapterStatus:
-        try:
-            _ensure_pkg_on_path("unimemory")
-            import unimemory  # noqa: F401
-
-            return AdapterStatus("unimemory", self.VERSION, True, "unimemory importable")
-        except Exception as exc:
-            return AdapterStatus("unimemory", self.VERSION, False, type(exc).__name__)
+        """Check whether UniMemory is importable on the current host."""
+        return _check_pkg_status("unimemory", self.VERSION)
 
     def record_fact(self, *, subject: str, predicate: str, obj: str) -> dict[str, Any]:
         """Persist a semantic fact into UniMemory (isolated DB when env var is set)."""
