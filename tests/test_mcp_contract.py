@@ -201,3 +201,76 @@ def test_mcp_stdio_vertical_slice_and_error_contracts(tmp_path: Path) -> None:
     get_env = json.loads(by_id2[12]["result"]["content"][0]["text"])
     assert get_env["result"]["revision"]["content_hash"] == expected_hash
     assert get_env["result"]["revision"]["hash_verified"] is True
+
+    # Phase 2 MCP stdio tools/call checks (evidence, claim, assurance)
+    p2_msgs = [
+        init_msgs[0],
+        init_msgs[1],
+        {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "tools/call",
+            "params": {
+                "name": "aiforge_evidence_record",
+                "arguments": {
+                    "project_id": project_id,
+                    "source_type": "doc",
+                    "source_locator": "docs/spec.md",
+                    "content_excerpt": "Symbolic gate enforces invariants.",
+                    "idempotency_key": "mcp-ev-1",
+                },
+            },
+        },
+    ]
+    res3 = run_rpc(p2_msgs)
+    ev_env = json.loads(res3[1]["result"]["content"][0]["text"])
+    assert ev_env["status"] == "ok"
+    ev_id = ev_env["resource_id"]
+
+    p2_msgs2 = [
+        init_msgs[0],
+        init_msgs[1],
+        {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "tools/call",
+            "params": {
+                "name": "aiforge_claim_evaluate",
+                "arguments": {
+                    "project_id": project_id,
+                    "statement": "Symbolic gate enforces invariants.",
+                    "supporting_evidence_ids": [ev_id],
+                    "refuting_evidence_ids": [],
+                    "evaluation_method": "unit_check",
+                    "rationale": "Doc evidence links to gate.",
+                    "uncertainty": "Low",
+                    "idempotency_key": "mcp-clm-1",
+                },
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 22,
+            "method": "tools/call",
+            "params": {
+                "name": "aiforge_assurance_record_result",
+                "arguments": {
+                    "project_id": project_id,
+                    "subject_ref": "rev:1",
+                    "check_type": "unit_test",
+                    "method": "pytest",
+                    "environment": "linux",
+                    "outcome": "passed",
+                    "trust_level": "test_evidence",
+                    "artifact_sha256": "a" * 64,
+                    "idempotency_key": "mcp-asur-1",
+                },
+            },
+        },
+    ]
+    res4 = run_rpc(p2_msgs2)
+    by_id4 = {r["id"]: r for r in res4 if "id" in r}
+    clm_env = json.loads(by_id4[21]["result"]["content"][0]["text"])
+    assert clm_env["result"]["claim"]["conclusion"] == "supported"
+    asur_env = json.loads(by_id4[22]["result"]["content"][0]["text"])
+    assert asur_env["result"]["assurance"]["trust_level"] == "test_evidence"
