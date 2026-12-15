@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aiforge"
+version = "0.1.0"
+description = "AiForge — The Intelligence Systems Foundry (Phase 1: AF-IR v1 Core)"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp==2.0.0",
+  "pydantic>=2.10.0,<3.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aiforge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

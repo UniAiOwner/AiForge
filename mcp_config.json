@@ -1,20 +1,17 @@
 {
   "mcpServers": {
-    "m0-node-probe": {
-      "command": "node",
-      "args": ["${PLUGIN_ROOT}/prototypes/node/server.mjs"]
-    },
-    "m0-python-probe": {
+    "aiforge-core": {
       "command": "uv",
       "args": [
         "run",
         "--project",
-        "${PLUGIN_ROOT}/prototypes/python",
+        "${PLUGIN_ROOT}",
         "python",
-        "${PLUGIN_ROOT}/prototypes/python/server.py"
+        "-m",
+        "aiforge.mcp_server"
       ],
       "env": {
-        "UV_PROJECT_ENVIRONMENT": "${PLUGIN_DATA}/m0-python-venv"
+        "UV_PROJECT_ENVIRONMENT": "${PLUGIN_DATA}/aiforge-venv"
       }
     }
   }
