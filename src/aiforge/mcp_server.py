@@ -144,6 +144,98 @@ def aiforge_afir_get(
     )
 
 
+@server.tool()
+def aiforge_evidence_record(
+    project_id: str,
+    source_type: str,
+    source_locator: str,
+    content_excerpt: str,
+    idempotency_key: str,
+    trust_level: str = "unverified",
+    request_id: str | None = None,
+    correlation_id: str | None = None,
+) -> dict[str, Any]:
+    """Record source-backed evidence fenced as untrusted data with SHA-256 provenance."""
+    return _unwrap(
+        get_service().evidence_record(
+            project_id=project_id,
+            source_type=source_type,
+            source_locator=source_locator,
+            content_excerpt=content_excerpt,
+            trust_level=trust_level,
+            idempotency_key=idempotency_key,
+            request_id=request_id,
+            correlation_id=correlation_id,
+        )
+    )
+
+
+@server.tool()
+def aiforge_claim_evaluate(
+    project_id: str,
+    statement: str,
+    supporting_evidence_ids: list[str],
+    refuting_evidence_ids: list[str],
+    evaluation_method: str,
+    rationale: str,
+    uncertainty: str,
+    idempotency_key: str,
+    claim_id: str | None = None,
+    request_id: str | None = None,
+    correlation_id: str | None = None,
+) -> dict[str, Any]:
+    """Evaluate a claim against supporting and refuting evidence, preserving contradictions."""
+    return _unwrap(
+        get_service().claim_evaluate(
+            project_id=project_id,
+            claim_id=claim_id,
+            statement=statement,
+            supporting_evidence_ids=supporting_evidence_ids,
+            refuting_evidence_ids=refuting_evidence_ids,
+            evaluation_method=evaluation_method,
+            rationale=rationale,
+            uncertainty=uncertainty,
+            idempotency_key=idempotency_key,
+            request_id=request_id,
+            correlation_id=correlation_id,
+        )
+    )
+
+
+@server.tool()
+def aiforge_assurance_record_result(
+    project_id: str,
+    subject_ref: str,
+    check_type: str,
+    method: str,
+    environment: str,
+    outcome: str,
+    trust_level: str,
+    artifact_sha256: str,
+    idempotency_key: str,
+    adapter_output: dict[str, Any] | None = None,
+    request_id: str | None = None,
+    correlation_id: str | None = None,
+) -> dict[str, Any]:
+    """Record test, formal_proof_scoped, host_reported, or independently_verified assurance evidence."""
+    return _unwrap(
+        get_service().assurance_record_result(
+            project_id=project_id,
+            subject_ref=subject_ref,
+            check_type=check_type,
+            method=method,
+            environment=environment,
+            outcome=outcome,
+            trust_level=trust_level,
+            artifact_sha256=artifact_sha256,
+            adapter_output=adapter_output,
+            idempotency_key=idempotency_key,
+            request_id=request_id,
+            correlation_id=correlation_id,
+        )
+    )
+
+
 def main() -> None:
     server.run(transport="stdio")
 

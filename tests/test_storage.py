@@ -33,7 +33,7 @@ def _doc(title: str = "Reasoner v1") -> AFIRDocument:
 def test_wal_mode_migrations_and_restart_persistence(tmp_path: Path) -> None:
     db_path = tmp_path / "aiforge.db"
     store1 = AiForgeStore(db_path)
-    assert store1.applied_migrations() == [1]
+    assert store1.applied_migrations() == [1, 2]
 
     with sqlite3.connect(db_path) as conn:
         mode = conn.execute("PRAGMA journal_mode;").fetchone()[0]
@@ -60,7 +60,7 @@ def test_wal_mode_migrations_and_restart_persistence(tmp_path: Path) -> None:
 
     # Simulated restart: new store instance on same DB
     store2 = AiForgeStore(db_path)
-    assert store2.applied_migrations() == [1]
+    assert store2.applied_migrations() == [1, 2]
     loaded_proj = store2.get_project(proj.project_id)
     assert loaded_proj.current_revision == 1
     loaded_rev = store2.get_afir_revision(project_id=proj.project_id, revision_number=1)

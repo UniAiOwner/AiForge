@@ -309,3 +309,173 @@ class AiForgeCoreService:
             )
         except AiForgeError as exc:
             return self._err(request_id=req_id, correlation_id=corr_id, err=exc)
+
+    def evidence_record(
+        self,
+        *,
+        project_id: str,
+        source_type: str,
+        source_locator: str,
+        content_excerpt: str,
+        trust_level: str = "unverified",
+        idempotency_key: str,
+        request_id: str | None = None,
+        correlation_id: str | None = None,
+    ) -> ResponseEnvelope:
+        from .evidence import TrustTier, sha256_text, wrap_untrusted_excerpt
+
+        req_id = request_id or new_id("req")
+        corr_id = correlation_id or new_id("corr")
+        try:
+            if not project_id.strip() or not source_locator.strip() or not idempotency_key.strip():
+                raise AiForgeError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "project_id, source_locator, and idempotency_key are required.",
+                )
+            tier = TrustTier(trust_level)
+            if tier in (TrustTier.TEST_EVIDENCE, TrustTier.FORMAL_PROOF_SCOPED, TrustTier.INDEPENDENTLY_VERIFIED):
+                raise AiForgeError(
+                    ErrorCode.POLICY_DENIED,
+                    "External source ingestion cannot self-assert verified trust levels; use assurance_record_result.",
+                    details={"requested_trust_level": trust_level},
+                )
+            fenced = wrap_untrusted_excerpt(source_locator.strip(), content_excerpt)
+            digest = sha256_text(content_excerpt)
+            rec, replayed = self.store.record_evidence(
+                project_id=project_id.strip(),
+                source_type=source_type.strip(),
+                source_locator=source_locator.strip(),
+                content_excerpt=fenced,
+                content_sha256=digest,
+                trust_level=tier.value,
+                idempotency_key=idempotency_key.strip(),
+            )
+            return self._ok(
+                request_id=req_id,
+                correlation_id=corr_id,
+                resource_id=rec["evidence_id"],
+                revision=None,
+                result={"evidence": rec, "idempotent_replay": replayed},
+                checks=["provenance_validation", "untrusted_data_fence", "sha256_content_hash"],
+            )
+        except ValueError as exc:
+            return self._err(
+                request_id=req_id,
+                correlation_id=corr_id,
+                err=AiForgeError(ErrorCode.INVALID_ARGUMENT, f"Invalid trust_level: {exc}"),
+            )
+        except AiForgeError as exc:
+            return self._err(request_id=req_id, correlation_id=corr_id, err=exc)
+
+    def claim_evaluate(
+        self,
+        *,
+        project_id: str,
+        statement: str,
+        supporting_evidence_ids: list[str],
+        refuting_evidence_ids: list[str],
+        evaluation_method: str,
+        rationale: str,
+        uncertainty: str,
+        idempotency_key: str,
+        claim_id: str | None = None,
+        request_id: str | None = None,
+        correlation_id: str | None = None,
+    ) -> ResponseEnvelope:
+        req_id = request_id or new_id("req")
+        corr_id = correlation_id or new_id("corr")
+        try:
+            if not project_id.strip() or not statement.strip() or not idempotency_key.strip():
+                raise AiForgeError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "project_id, statement, and idempotency_key are required.",
+                )
+            rec, replayed = self.store.evaluate_claim(
+                project_id=project_id.strip(),
+                claim_id=claim_id.strip() if claim_id else None,
+                statement=statement.strip(),
+                supporting_evidence_ids=supporting_evidence_ids,
+                refuting_evidence_ids=refuting_evidence_ids,
+                evaluation_method=evaluation_method.strip(),
+                rationale=rationale.strip(),
+                uncertainty=uncertainty.strip(),
+                idempotency_key=idempotency_key.strip(),
+            )
+            return self._ok(
+                request_id=req_id,
+                correlation_id=corr_id,
+                resource_id=rec["claim_id"],
+                revision=None,
+                result={"claim": rec, "idempotent_replay": replayed},
+                checks=["evidence_link_verification", "contradiction_check"],
+            )
+        except AiForgeError as exc:
+            return self._err(request_id=req_id, correlation_id=corr_id, err=exc)
+
+    def assurance_record_result(
+        self,
+        *,
+        project_id: str,
+        subject_ref: str,
+        check_type: str,
+        method: str,
+        environment: str,
+        outcome: str,
+        trust_level: str,
+        artifact_sha256: str,
+        idempotency_key: str,
+        adapter_output: dict[str, Any] | None = None,
+        request_id: str | None = None,
+        correlation_id: str | None = None,
+    ) -> ResponseEnvelope:
+        from .evidence import TrustTier
+
+        req_id = request_id or new_id("req")
+        corr_id = correlation_id or new_id("corr")
+        try:
+            if not project_id.strip() or not subject_ref.strip() or not idempotency_key.strip():
+                raise AiForgeError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "project_id, subject_ref, and idempotency_key are required.",
+                )
+            tier = TrustTier(trust_level)
+            if tier in (TrustTier.TEST_EVIDENCE, TrustTier.FORMAL_PROOF_SCOPED, TrustTier.INDEPENDENTLY_VERIFIED):
+                if not re.fullmatch(r"[0-9a-f]{64}", artifact_sha256.strip()):
+                    raise AiForgeError(
+                        ErrorCode.EVIDENCE_INSUFFICIENT,
+                        "Verified/formal/test trust levels require a 64-char SHA-256 artifact digest.",
+                        details={"trust_level": tier.value},
+                    )
+                if not method.strip() or not environment.strip():
+                    raise AiForgeError(
+                        ErrorCode.EVIDENCE_INSUFFICIENT,
+                        "method and environment are required for verified/formal/test evidence.",
+                    )
+            rec, replayed = self.store.record_assurance_result(
+                project_id=project_id.strip(),
+                subject_ref=subject_ref.strip(),
+                check_type=check_type.strip(),
+                method=method.strip(),
+                environment=environment.strip(),
+                outcome=outcome.strip(),
+                trust_level=tier.value,
+                artifact_sha256=artifact_sha256.strip(),
+                adapter_output=adapter_output or {},
+                idempotency_key=idempotency_key.strip(),
+            )
+            return self._ok(
+                request_id=req_id,
+                correlation_id=corr_id,
+                resource_id=rec["assurance_id"],
+                revision=None,
+                result={"assurance": rec, "idempotent_replay": replayed},
+                checks=["trust_tier_gate", "artifact_hash_check"],
+            )
+        except ValueError as exc:
+            return self._err(
+                request_id=req_id,
+                correlation_id=corr_id,
+                err=AiForgeError(ErrorCode.INVALID_ARGUMENT, f"Invalid trust_level: {exc}"),
+            )
+        except AiForgeError as exc:
+            return self._err(request_id=req_id, correlation_id=corr_id, err=exc)

@@ -131,6 +131,9 @@ def test_mcp_stdio_vertical_slice_and_error_contracts(tmp_path: Path) -> None:
         "aiforge_afir_validate",
         "aiforge_afir_publish",
         "aiforge_afir_get",
+        "aiforge_evidence_record",
+        "aiforge_claim_evaluate",
+        "aiforge_assurance_record_result",
     }
 
     create_env = json.loads(by_id[3]["result"]["content"][0]["text"])

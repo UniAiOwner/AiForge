@@ -129,8 +129,70 @@ def _migration_001(conn: sqlite3.Connection) -> None:
         conn.execute(stmt)
 
 
+def _migration_002(conn: sqlite3.Connection) -> None:
+    statements = [
+        """
+        CREATE TABLE IF NOT EXISTS evidence_records (
+            evidence_id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            source_type TEXT NOT NULL,
+            source_locator TEXT NOT NULL,
+            content_excerpt TEXT NOT NULL,
+            content_sha256 TEXT NOT NULL,
+            trust_level TEXT NOT NULL,
+            untrusted_data INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE RESTRICT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS claims (
+            claim_id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            statement TEXT NOT NULL,
+            conclusion TEXT NOT NULL,
+            evaluation_method TEXT NOT NULL,
+            rationale TEXT NOT NULL,
+            uncertainty TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE RESTRICT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS claim_evidence_links (
+            claim_id TEXT NOT NULL,
+            evidence_id TEXT NOT NULL,
+            stance TEXT NOT NULL,
+            PRIMARY KEY (claim_id, evidence_id),
+            FOREIGN KEY (claim_id) REFERENCES claims(claim_id) ON DELETE CASCADE,
+            FOREIGN KEY (evidence_id) REFERENCES evidence_records(evidence_id) ON DELETE RESTRICT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS assurance_records (
+            assurance_id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            subject_ref TEXT NOT NULL,
+            check_type TEXT NOT NULL,
+            method TEXT NOT NULL,
+            environment TEXT NOT NULL,
+            outcome TEXT NOT NULL,
+            trust_level TEXT NOT NULL,
+            artifact_sha256 TEXT NOT NULL,
+            adapter_output_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE RESTRICT
+        )
+        """,
+    ]
+    for stmt in statements:
+        conn.execute(stmt)
+
+
 MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
     (1, "initial_phase1_afir_core", _migration_001),
+    (2, "phase2_evidence_claims_assurance", _migration_002),
 ]
 
 
@@ -578,5 +640,354 @@ class AiForgeStore:
                 document=doc,
                 hash_verified=True,
             )
+        finally:
+            conn.close()
+
+    def record_evidence(
+        self,
+        *,
+        project_id: str,
+        source_type: str,
+        source_locator: str,
+        content_excerpt: str,
+        content_sha256: str,
+        trust_level: str,
+        idempotency_key: str,
+    ) -> tuple[dict[str, Any], bool]:
+        fp = _request_fingerprint(
+            {
+                "project_id": project_id,
+                "source_type": source_type,
+                "source_locator": source_locator,
+                "content_sha256": content_sha256,
+                "trust_level": trust_level,
+            }
+        )
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE;")
+            existing = conn.execute(
+                "SELECT request_fingerprint, response_json FROM idempotency_records "
+                "WHERE operation = ? AND idempotency_key = ?",
+                ("evidence.record", idempotency_key),
+            ).fetchone()
+            if existing is not None:
+                if existing["request_fingerprint"] != fp:
+                    conn.execute("ROLLBACK;")
+                    raise AiForgeError(
+                        ErrorCode.DUPLICATE_REQUEST_MISMATCH,
+                        "Idempotency key reused with different evidence payload.",
+                        details={"idempotency_key": idempotency_key},
+                    )
+                cached = json.loads(existing["response_json"])
+                conn.execute("COMMIT;")
+                return cached, True
+
+            if not conn.execute("SELECT 1 FROM projects WHERE project_id = ?", (project_id,)).fetchone():
+                conn.execute("ROLLBACK;")
+                raise AiForgeError(ErrorCode.NOT_FOUND, f"Project '{project_id}' not found.")
+
+            now = utc_now_iso()
+            record = {
+                "evidence_id": new_id("ev"),
+                "project_id": project_id,
+                "source_type": source_type,
+                "source_locator": source_locator,
+                "content_excerpt": content_excerpt,
+                "content_sha256": content_sha256,
+                "trust_level": trust_level,
+                "untrusted_data": True,
+                "created_at": now,
+            }
+            conn.execute(
+                """
+                INSERT INTO evidence_records (
+                    evidence_id, project_id, source_type, source_locator,
+                    content_excerpt, content_sha256, trust_level, untrusted_data, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+                """,
+                (
+                    record["evidence_id"],
+                    project_id,
+                    source_type,
+                    source_locator,
+                    content_excerpt,
+                    content_sha256,
+                    trust_level,
+                    now,
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO idempotency_records (
+                    operation, idempotency_key, request_fingerprint, response_json, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                ("evidence.record", idempotency_key, fp, json.dumps(record), now),
+            )
+            conn.execute("COMMIT;")
+            return record, False
+        except AiForgeError:
+            raise
+        except Exception as exc:
+            try:
+                conn.execute("ROLLBACK;")
+            except sqlite3.Error:
+                pass
+            raise AiForgeError(ErrorCode.INTERNAL_ERROR, f"Failed to record evidence: {type(exc).__name__}") from exc
+        finally:
+            conn.close()
+
+    def evaluate_claim(
+        self,
+        *,
+        project_id: str,
+        claim_id: str | None,
+        statement: str,
+        supporting_evidence_ids: list[str],
+        refuting_evidence_ids: list[str],
+        evaluation_method: str,
+        rationale: str,
+        uncertainty: str,
+        idempotency_key: str,
+    ) -> tuple[dict[str, Any], bool]:
+        fp = _request_fingerprint(
+            {
+                "project_id": project_id,
+                "claim_id": claim_id,
+                "statement": statement,
+                "supporting_evidence_ids": sorted(supporting_evidence_ids),
+                "refuting_evidence_ids": sorted(refuting_evidence_ids),
+                "evaluation_method": evaluation_method,
+            }
+        )
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE;")
+            existing = conn.execute(
+                "SELECT request_fingerprint, response_json FROM idempotency_records "
+                "WHERE operation = ? AND idempotency_key = ?",
+                ("claim.evaluate", idempotency_key),
+            ).fetchone()
+            if existing is not None:
+                if existing["request_fingerprint"] != fp:
+                    conn.execute("ROLLBACK;")
+                    raise AiForgeError(
+                        ErrorCode.DUPLICATE_REQUEST_MISMATCH,
+                        "Idempotency key reused with different claim evaluation payload.",
+                    )
+                cached = json.loads(existing["response_json"])
+                conn.execute("COMMIT;")
+                return cached, True
+
+            if not conn.execute("SELECT 1 FROM projects WHERE project_id = ?", (project_id,)).fetchone():
+                conn.execute("ROLLBACK;")
+                raise AiForgeError(ErrorCode.NOT_FOUND, f"Project '{project_id}' not found.")
+
+            all_ev_ids = sorted(set(supporting_evidence_ids) | set(refuting_evidence_ids))
+            for eid in all_ev_ids:
+                row = conn.execute(
+                    "SELECT project_id FROM evidence_records WHERE evidence_id = ?", (eid,)
+                ).fetchone()
+                if row is None or row["project_id"] != project_id:
+                    conn.execute("ROLLBACK;")
+                    raise AiForgeError(
+                        ErrorCode.NOT_FOUND,
+                        f"Evidence '{eid}' not found in project '{project_id}'.",
+                        details={"evidence_id": eid},
+                    )
+
+            overlap = set(supporting_evidence_ids) & set(refuting_evidence_ids)
+            if overlap:
+                conn.execute("ROLLBACK;")
+                raise AiForgeError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Same evidence_id cannot both support and refute a claim.",
+                    details={"overlap": sorted(overlap)},
+                )
+
+            if supporting_evidence_ids and refuting_evidence_ids:
+                conclusion = "mixed"
+            elif supporting_evidence_ids:
+                conclusion = "supported"
+            elif refuting_evidence_ids:
+                conclusion = "refuted"
+            else:
+                conclusion = "insufficient"
+
+            cid = claim_id or new_id("clm")
+            now = utc_now_iso()
+            existing_claim = conn.execute(
+                "SELECT created_at FROM claims WHERE claim_id = ?", (cid,)
+            ).fetchone()
+            created_at = existing_claim["created_at"] if existing_claim else now
+            if existing_claim:
+                conn.execute(
+                    """
+                    UPDATE claims SET statement = ?, conclusion = ?, evaluation_method = ?,
+                        rationale = ?, uncertainty = ?, updated_at = ?
+                    WHERE claim_id = ?
+                    """,
+                    (statement, conclusion, evaluation_method, rationale, uncertainty, now, cid),
+                )
+                conn.execute("DELETE FROM claim_evidence_links WHERE claim_id = ?", (cid,))
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO claims (
+                        claim_id, project_id, statement, conclusion, evaluation_method,
+                        rationale, uncertainty, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (cid, project_id, statement, conclusion, evaluation_method, rationale, uncertainty, now, now),
+                )
+
+            for eid in supporting_evidence_ids:
+                conn.execute(
+                    "INSERT INTO claim_evidence_links (claim_id, evidence_id, stance) VALUES (?, ?, 'supports')",
+                    (cid, eid),
+                )
+            for eid in refuting_evidence_ids:
+                conn.execute(
+                    "INSERT INTO claim_evidence_links (claim_id, evidence_id, stance) VALUES (?, ?, 'refutes')",
+                    (cid, eid),
+                )
+
+            record = {
+                "claim_id": cid,
+                "project_id": project_id,
+                "statement": statement,
+                "conclusion": conclusion,
+                "supporting_evidence_ids": supporting_evidence_ids,
+                "refuting_evidence_ids": refuting_evidence_ids,
+                "evaluation_method": evaluation_method,
+                "rationale": rationale,
+                "uncertainty": uncertainty,
+                "created_at": created_at,
+                "updated_at": now,
+            }
+            conn.execute(
+                """
+                INSERT INTO idempotency_records (
+                    operation, idempotency_key, request_fingerprint, response_json, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                ("claim.evaluate", idempotency_key, fp, json.dumps(record), now),
+            )
+            conn.execute("COMMIT;")
+            return record, False
+        except AiForgeError:
+            raise
+        except Exception as exc:
+            try:
+                conn.execute("ROLLBACK;")
+            except sqlite3.Error:
+                pass
+            raise AiForgeError(ErrorCode.INTERNAL_ERROR, f"Failed to evaluate claim: {type(exc).__name__}") from exc
+        finally:
+            conn.close()
+
+    def record_assurance_result(
+        self,
+        *,
+        project_id: str,
+        subject_ref: str,
+        check_type: str,
+        method: str,
+        environment: str,
+        outcome: str,
+        trust_level: str,
+        artifact_sha256: str,
+        adapter_output: dict[str, Any],
+        idempotency_key: str,
+    ) -> tuple[dict[str, Any], bool]:
+        fp = _request_fingerprint(
+            {
+                "project_id": project_id,
+                "subject_ref": subject_ref,
+                "check_type": check_type,
+                "method": method,
+                "outcome": outcome,
+                "trust_level": trust_level,
+                "artifact_sha256": artifact_sha256,
+            }
+        )
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE;")
+            existing = conn.execute(
+                "SELECT request_fingerprint, response_json FROM idempotency_records "
+                "WHERE operation = ? AND idempotency_key = ?",
+                ("assurance.record_result", idempotency_key),
+            ).fetchone()
+            if existing is not None:
+                if existing["request_fingerprint"] != fp:
+                    conn.execute("ROLLBACK;")
+                    raise AiForgeError(
+                        ErrorCode.DUPLICATE_REQUEST_MISMATCH,
+                        "Idempotency key reused with different assurance payload.",
+                    )
+                cached = json.loads(existing["response_json"])
+                conn.execute("COMMIT;")
+                return cached, True
+
+            if not conn.execute("SELECT 1 FROM projects WHERE project_id = ?", (project_id,)).fetchone():
+                conn.execute("ROLLBACK;")
+                raise AiForgeError(ErrorCode.NOT_FOUND, f"Project '{project_id}' not found.")
+
+            now = utc_now_iso()
+            record = {
+                "assurance_id": new_id("asur"),
+                "project_id": project_id,
+                "subject_ref": subject_ref,
+                "check_type": check_type,
+                "method": method,
+                "environment": environment,
+                "outcome": outcome,
+                "trust_level": trust_level,
+                "artifact_sha256": artifact_sha256,
+                "adapter_output": adapter_output,
+                "created_at": now,
+            }
+            conn.execute(
+                """
+                INSERT INTO assurance_records (
+                    assurance_id, project_id, subject_ref, check_type, method,
+                    environment, outcome, trust_level, artifact_sha256,
+                    adapter_output_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record["assurance_id"],
+                    project_id,
+                    subject_ref,
+                    check_type,
+                    method,
+                    environment,
+                    outcome,
+                    trust_level,
+                    artifact_sha256,
+                    json.dumps(adapter_output),
+                    now,
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO idempotency_records (
+                    operation, idempotency_key, request_fingerprint, response_json, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                ("assurance.record_result", idempotency_key, fp, json.dumps(record), now),
+            )
+            conn.execute("COMMIT;")
+            return record, False
+        except AiForgeError:
+            raise
+        except Exception as exc:
+            try:
+                conn.execute("ROLLBACK;")
+            except sqlite3.Error:
+                pass
+            raise AiForgeError(ErrorCode.INTERNAL_ERROR, f"Failed to record assurance: {type(exc).__name__}") from exc
         finally:
             conn.close()
