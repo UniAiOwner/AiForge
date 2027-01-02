@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AiForge · UniAi · UniForge — Mindmap, RAG &amp; DAG</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tab-btn[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-btn[data-active="true"] {
+      background: var(--accent);
+      color: var(--foreground);
+      border-color: var(--primary);
+    }
+    .status-built { border-left: 4px solid var(--success); }
+    .status-partial { border-left: 4px solid var(--warning); }
+    .status-proposed { border-left: 4px solid var(--chart-1); }
+    .status-missing { border-left: 4px solid var(--error); }
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] > summary .chev { transform: rotate(90deg); }
+    .chev { transition: transform 0.15s ease; display: inline-block; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-5xl mx-auto space-y-4 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Offline Knowledge Graph · brain_memory.db</p>
+          <h1 class="text-lg sm:text-xl font-bold leading-snug">AiForge × UniAi × UniForge</h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">State-Centric Mindmap, Verified 16-Paper RAG &amp; Build DAG</p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-mono tabular-nums">
+          <span class="px-2.5 py-1 rounded-md bg-[var(--content)] border border-[var(--card-border)]">16 CSV Papers</span>
+          <span class="px-2.5 py-1 rounded-md bg-[var(--content)] border border-[var(--card-border)]">46 FTS5 Docs</span>
+          <span class="px-2.5 py-1 rounded-md bg-[var(--content)] border border-[var(--card-border)]">22 Triplets</span>
+          <span class="px-2.5 py-1 rounded-md bg-[var(--content)] border border-[var(--card-border)]">8 External Gaps</span>
+        </div>
+      </div>
+
+      <!-- Primary Triad -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
+        <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+          <div class="font-bold text-[var(--foreground)]">AiForge</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">Discovers &amp; engineers intelligence (research, hypotheses, AF-IR, experiments)</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+          <div class="font-bold text-[var(--foreground)]">UniAi</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">Embodies intelligence (6 pillars, 8 cognitive states, model-independent)</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+          <div class="font-bold text-[var(--foreground)]">UniForge</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">Builds &amp; evolves Uni ecosystem (UniGov, UniMemory, UniVerify, UniExec)</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-1" role="tablist">
+      <button class="tab-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold shrink-0" data-tab="mindmap" data-active="true">Mindmap</button>
+      <button class="tab-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold shrink-0" data-tab="rag" data-active="false">RAG Explorer (46)</button>
+      <button class="tab-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold shrink-0" data-tab="dag" data-active="false">Build &amp; Loop DAG</button>
+      <button class="tab-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold shrink-0" data-tab="analysis" data-active="false">Analysis &amp; Gaps</button>
+    </nav>
+
+    <!-- TAB 1: MINDMAP -->
+    <section id="tab-mindmap" class="space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="text-[var(--muted-foreground)]">Tap any branch to expand/collapse. Built vs proposed tags reflect real local <code class="text-[var(--code-foreground)]">UniForge v3.0.0</code> audit.</span>
+        <div class="flex gap-2">
+          <button id="mm-expand-all" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)]">Expand All</button>
+          <button id="mm-collapse-all" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)]">Collapse</button>
+        </div>
+      </div>
+      <div id="mindmap-root" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB 2: RAG EXPLORER -->
+    <section id="tab-rag" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2.5">
+        <input id="rag-search" type="search" placeholder="Search papers, DOIs, pillars, concepts (e.g. Xcientist, Traverse, Knowledge, TabPFN)..." class="w-full px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] outline-none focus:border-[var(--primary)]" />
+        <div class="flex gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 text-xs">
+          <button class="pill-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] shrink-0" data-filter="ALL" data-active="true">All (46)</button>
+          <button class="pill-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] shrink-0" data-filter="PAPER" data-active="false">CSV Papers (16)</button>
+          <button class="pill-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] shrink-0" data-filter="FACT" data-active="false">Vision Facts &amp; Corrections (22)</button>
+          <button class="pill-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] shrink-0" data-filter="EXTERNAL" data-active="false">Unverified External (8)</button>
+        </div>
+        <div id="rag-count" class="text-xs text-[var(--muted-foreground)] font-mono">Showing 46 / 46 items</div>
+      </div>
+      <div id="rag-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- TAB 3: DAG -->
+    <section id="tab-dag" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 text-xs">
+        <div class="flex flex-wrap gap-3 items-center">
+          <span class="font-semibold">Status Legend:</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--success)]"></span>Built Locally</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--warning)]"></span>Partial / Needs Work</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--chart-1)]"></span>Proposed</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--error)]"></span>Missing / Unpushed</span>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto whitespace-nowrap pt-1">
+          <button class="pill-btn dag-track px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] shrink-0" data-track="lifecycle" data-active="true">Operating Loop</button>
+          <button class="pill-btn dag-track px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] shrink-0" data-track="aiforge" data-active="false">AiForge (M0 → M7)</button>
+          <button class="pill-btn dag-track px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] shrink-0" data-track="uniai" data-active="false">UniAi (P0 → P3)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div id="dag-nodes" class="lg:col-span-2 space-y-2"></div>
+        <aside id="dag-detail" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 text-xs h-fit lg:sticky lg:top-4">
+          <p class="text-[var(--muted-foreground)]">Tap any node to inspect its dependencies, linked papers, and exact local codebase status.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 4: ANALYSIS & GAPS -->
+    <section id="tab-analysis" class="hidden space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h2 class="text-sm font-bold">Core Realizations (Paradigm Shift)</h2>
+          <ul class="space-y-1.5 text-[var(--muted-foreground)] list-disc pl-4">
+            <li><strong class="text-[var(--foreground)]">Not a bigger LLM — a better cognitive system:</strong> P01, P02, P03, P08, P14 all converge on harness/state/coupling over model scale alone.</li>
+            <li><strong class="text-[var(--foreground)]">Persistent Operation ≠ Persistent Memory:</strong> P03 proves continuity across restarts needs levels, clocked ticks, and checkpoints — plus a <strong class="text-[var(--foreground)]">Commitment Ledger</strong> separate from semantic memory.</li>
+            <li><strong class="text-[var(--foreground)]">Knowledge ≠ Memory ≠ Wisdom:</strong> P08 warns applying decay to factual claims is a category error. UniMemory already has bitemporal <code class="text-[var(--code-foreground)]">valid_from/tx_from</code>; just formalize separate decay/supersession policies.</li>
+            <li><strong class="text-[var(--foreground)]">Passing Runs Can Still Cause Harm:</strong> P14 (Traverse: 2,518 trajectories, 6,967 mistakes) kills final-outcome-only evals — step-level fault &amp; recovery checks are mandatory.</li>
+            <li><strong class="text-[var(--foreground)]">Code Release ≠ Scientific Verification:</strong> P12 (125 screened, 35 included, 26 coded, 24 runnable: 83% code, only 38% seeds/traces, 38% novelty check) justifies AiForge's Evidence Graph (P13 Xcientist).</li>
+          </ul>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h2 class="text-sm font-bold">Epistemic &amp; Audit Corrections Caught</h2>
+          <ul class="space-y-1.5 text-[var(--muted-foreground)] list-disc pl-4">
+            <li><strong class="text-[var(--foreground)]">External Ref Gap (8 items):</strong> Pasted notes cite <em>ScientistOne, FlashScript, SKILL.nb, Zep/Graphiti, V-JEPA 2, Mamba/Titans, Avatar Intelligence, TabPFN/Span-Pointer</em> — NONE are inside the uploaded 16-paper CSV. Kept flagged as <code class="text-[var(--code-foreground)]">EXTERNAL_NOT_IN_CSV</code>.</li>
+            <li><strong class="text-[var(--foreground)]">Missing CSV Under-Use:</strong> Your prose under-used <strong>P13 Xcientist</strong> (actual CSV evidence-graph + claim-drift paper with a seed-confounding caveat!), <strong>P14 Traverse</strong>, <strong>P08 Missing Knowledge Layer</strong>, and <strong>P16 BATS</strong> (budget-aware tool scaling).</li>
+            <li><strong class="text-[var(--foreground)]">P03 Evidence Scope:</strong> Single 10-day RL-reproduction campaign — existence proof, NOT a general benchmark.</li>
+            <li><strong class="text-[var(--foreground)]">P05 &amp; P08 Missing Limits:</strong> Neither CSV entry lists explicit author study limitations — treat as conceptual blueprints, not empirically settled standards.</li>
+            <li><strong class="text-[var(--foreground)]">Tech-Hype Corrections Retained:</strong> MCP = protocol (not architecture), TabPFN ≠ general SQL/Excel brain, 22ms/398x Span-Pointer needs local CPU benchmark, 2027 model specs unverified.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Local Reality Check -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Reality Check: Built Locally vs Missing Right Now</h2>
+          <span class="font-mono text-[var(--muted-foreground)]">Audited offline 2027-01-01</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <div class="p-2.5 rounded-lg bg-[var(--content)] status-built">
+            <div class="font-bold">UniMemory (106 py)</div>
+            <div class="text-[var(--muted-foreground)]">FTS5, bitemporal triplets, evidence ledger, proposals, UPIS event log</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] status-built">
+            <div class="font-bold">UniGov (107 py)</div>
+            <div class="text-[var(--muted-foreground)]">WAL state DB, task DAG, governance hooks, 32 MCP tools</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] status-built">
+            <div class="font-bold">UniVerify (49 py) &amp; UniSkill (43 py)</div>
+            <div class="text-[var(--muted-foreground)]">Z3 bounds, Law-000, mutation worker, skill routing</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] status-partial">
+            <div class="font-bold">UniExec (23 py)</div>
+            <div class="text-[var(--muted-foreground)]">bwrap 0.9.0 ready; blocked on host cgroup v2 delegation in VM</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] status-partial">
+            <div class="font-bold">Bridge &amp; UniTIE (11 py)</div>
+            <div class="text-[var(--muted-foreground)]">dialogue_orchestrator &amp; uniacf_bridge exist; sibling repos absent</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] status-missing">
+            <div class="font-bold">AiForge Core</div>
+            <div class="text-[var(--muted-foreground)]">GitHub has only 4-file v0.1.0 charter; no aiforge.mcp_server yet</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] status-missing">
+            <div class="font-bold">Commitment Ledger</div>
+            <div class="text-[var(--muted-foreground)]">0 matches in src/ &amp; packages/ — must build separate from semantic memory</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--content)] status-missing">
+            <div class="font-bold">Research Evidence Graph</div>
+            <div class="text-[var(--muted-foreground)]">Claim-drift &amp; AF-IR schemas not yet implemented in code</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-line Recommendation -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 text-xs">
+        <h2 class="text-sm font-bold">Smallest High-Leverage Next Step (Do NOT Build Swarms Yet!)</h2>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          Start with <strong class="text-[var(--foreground)]">AiForge M0 → M2</strong> before any autonomous research swarm:
+          (1) Lock the <strong>Master Research Constitution v1.0</strong> (<em>All Fields + Balanced + Both</em>, ACOA retained as constitution, State-Centric Cognitive Architecture as implementation direction);
+          (2) Reuse <strong class="text-[var(--foreground)]">UniMemory's existing</strong> <code class="text-[var(--code-foreground)]">rag_evidence_ledger</code> + <code class="text-[var(--code-foreground)]">semantic_triplets</code> + <code class="text-[var(--code-foreground)]">project_conflicts</code> instead of rebuilding a second DB — just add the <strong>Commitment Ledger</strong>, <strong>P08 persistence policy tags</strong>, and <strong>P13 Claim-Drift check</strong>;
+          (3) Build a tiny local <strong><code class="text-[var(--code-foreground)]">AF-IR v0.1</code> + <code class="text-[var(--code-foreground)]">aiforge_dialogue_step</code></strong> MCP endpoint so the existing <code class="text-[var(--code-foreground)]">dialogue_orchestrator.py</code> runs live end-to-end offline!
+        </p>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-[var(--muted-foreground)] pt-2 pb-4">
+      Offline artifact · Source SHA-256 verified against <code class="text-[var(--code-foreground)]">scispace_papers-8g9pme.csv</code> · GitHub untouched
+    </footer>
+  </div>
+
+  <script>
+    const MINDMAP = [
+      {
+        title: "1. AiForge — The Intelligence Research & Engineering System",
+        badge: "MISSING CORE",
+        badgeClass: "status-missing",
+        note: "GitHub has 4-file v0.1.0 charter only. Mission: discover, understand, architect, experiment & engineer intelligence.",
+        children: [
+          { title: "12 Foundational Qualities", detail: "Deep Science · Research Intel · Architecture Design · Hypothesis/Innovation · Experimentation · Engineering Intel · Evidence/Verification · Cross-disciplinary Synthesis · Continuous Learning · Sovereignty/Security · Critical Self-Eval · Human-Centered Judgment" },
+          { title: "8 Research Territories", detail: "01 Foundations · 02 Learning & Model Arch · 03 Cognitive & GI · 04 Neuro-Symbolic & Computational · 05 Agent & Autonomous · 06 World/Multimodal/Embodied · 07 Efficient & Sovereign · 08 Safety, Reliability & Eval" },
+          { title: "8 Functional Subsystems (not fixed agents)", detail: "Research Intel · Knowledge & Evidence Fabric (P13 Xcientist) · Science & Discovery Engine · Intelligence Architect · Model & Tech Lab (P15) · Experimentation Lab (P06/P14) · Independent Assurance (P12) · Research Program Kernel (P03/P16)" },
+          { title: "Research State & Evidence Maturity", detail: "Established → Reproduced → Validated → Emerging → Proposed → Unknown → Rejected (keeps lit-review separate from hypothesis generation!)" },
+          { title: "Proposed Philosophy", detail: "All AI fields + Balanced (discovery & engineering) + Both (master existing + original discoveries)" }
+        ]
+      },
+      {
+        title: "2. UniAi — Sovereign, Persistent, Adaptive Intelligence",
+        badge: "PROPOSED",
+        badgeClass: "status-proposed",
+        note: "Primary mission of AiForge. ACOA retained as constitution; simplified into State-Centric, Model-Independent Cognitive Architecture.",
+        children: [
+          { title: "6 Fundamental Pillars", detail: "01 Understanding (grounding, world model, causal) · 02 Continuity (memory, temporal, identity) · 03 Intelligence (neuro-symbolic, planning) · 04 Agency (goals, tools, authorized action) · 05 Evolution (continual learning, skills) · 06 Sovereignty (local, privacy, human control)" },
+          { title: "7 Core Mechanisms", detail: "01 Interface · 02 Event & Evidence Spine · 03 Unified Cognitive State · 04 Cognitive Kernel · 05 Modular Intelligence Fabric · 06 Governance & Assurance · 07 Learning & Consolidation" },
+          { title: "8 Unified Cognitive States", detail: "World · Belief · Goal · Causal · Temporal · Evidence · Self · Commitment (distinct persistence semantics per P08!)" },
+          { title: "L0–L4 UniMemory + Commitment Ledger", detail: "L0 Experience Ledger (immutable) · L1 Episodic (decay) · L2 Semantic Knowledge (supersession) · L3 Causal & Procedural (evidence-gated promotion) · L4 Self/Cognitive + cross-cutting Commitment Ledger (missing in code!)" },
+          { title: "Operating Loop", detail: "Observe → Understand → Update State → Decide What to Know (Epistemic Action) → Predict → Authorize → Act → Verify Outcome → Learn" }
+        ]
+      },
+      {
+        title: "3. UniForge — Uni Ecosystem Architecture & Engineering",
+        badge: "BUILT (17/20)",
+        badgeClass: "status-built",
+        note: "Builds, governs & verifies UniAi + UniRetail + UniMed + UniGuard. Already activated locally (v3.0.0, 11 packages).",
+        children: [
+          { title: "UniMemory (106 py) & UniTIE (11 py)", detail: "SQLite WAL, FTS5, bitemporal semantic_triplets, rag_evidence_ledger, upis_event_log, 46 AiForge/UniAi RAG docs indexed." },
+          { title: "UniGov (107 py) & UniBus", detail: "Task DAG, WAL state.db, 32 stdio MCP tools, Ed25519 approval records, workspace leases." },
+          { title: "UniVerify (49 py) & UniReview", detail: "Z3 SMT bounds, Law-000 zero-shortcut guard, mutation worker, artifact scoring (~3ms)." },
+          { title: "UniExec (23 py) & UniSkill (43 py)", detail: "bwrap 0.9.0 ready; fail-closed waiting on host cgroup v2 delegation. Skill DB guard fixed offline." },
+          { title: "Bridge Contracts (Partial)", detail: "dialogue_orchestrator.py & uniacf_bridge.py already exist, expecting sibling AiForge (aiforge.mcp_server) & UniACF." }
+        ]
+      },
+      {
+        title: "4. Technology Radar & Epistemic Hygiene",
+        badge: "PARTIAL",
+        badgeClass: "status-partial",
+        note: "Adopt only after evidence + local CPU benchmark — never because of hype.",
+        children: [
+          { title: "High Priority (CPU-Ready Candidates)", detail: "Neuro-Symbolic Predicates (P10) · Temporal Knowledge Graphs (P08/UniMemory) · Dynamic Model Routing (P15) · Budget-Aware Tool-Use (P16 BATS) · Programmatic Skill Compilation (verify externally)" },
+          { title: "Medium / Research", detail: "Test-Time Memory (Titans) · JEPA / Predictive World Models · SSM / Mamba hybrids · Latent Flow Matching" },
+          { title: "Long-Term Horizon 3", detail: "VLA / Embodied Robotics · Physical World Models · Neuromorphic silicon (SpiNNaker2 / BrainScaleS-2)" },
+          { title: "Mandatory Corrections", detail: "MCP = protocol (not AI arch) · TabPFN ≠ general SQL/Excel brain · Span-Pointer 22ms/398x needs local benchmark · 2027 frontier specs unverified" }
+        ]
+      }
+    ];
+
+    const PAPERS = [
+      { id: "P01", date: "2023-09", author: "T. R. Sumers", title: "Cognitive Architectures for Language Agents (CoALA)", doi: "10.48550/arxiv.2309.02427", pillars: "Intelligence · Continuity · Agency", maturity: "FOUNDATION_SURVEY", insight: "Views LLM reasoning & memory through production-systems lens: modular memory, internal/external actions, decision loop.", limit: "Updates to learning/decision procedures are risky; no agent yet implements safe self-updating procedural learning." },
+      { id: "P02", date: "2026-07", author: "H. Fan", title: "From Cognitive Architectures to Language Agents: Mechanism-Level Review", doi: "10.48550/arxiv.2607.23942", pillars: "Understanding · Intelligence · Agency · Evolution", maturity: "EMERGING_SYNTHESIS", insight: "Connects 10 historical cognitive archs, 8 runtimes & 42 modern systems: real gaps lie in mechanism couplings, not labels.", limit: "Establishes feasibility & hypotheses, not causal proof that combined mechanism bundles beat isolated gains." },
+      { id: "P03", date: "2026-09", author: "E. Nijkamp", title: "An Architecture for Long-Horizon Agents: Levels, Ticks & Cascaded Intelligence", doi: "10.48550/arxiv.2609.19519", pillars: "Continuity · Agency · Sovereignty", maturity: "SINGLE_CAMPAIGN_PROOF", insight: "Operate continually before learning continually: bounded persistent files, clocked ticks, review-and-escalate model tiers.", limit: "Single 10-day RL-reproduction existence proof, NOT a general cross-task benchmark." },
+      { id: "P04", date: "2026-03", author: "P. Du", title: "Memory for Autonomous LLM Agents: Mechanisms, Evaluation & Frontiers", doi: "10.48550/arxiv.2603.07670", pillars: "Continuity · Evolution", maturity: "SURVEY_NO_PRIMARY_DATA", insight: "Organizes memory via writing, management & selective retrieval; flags consolidation, causal retrieval & safe forgetting.", limit: "Survey without primary data; memory systems remain hard to debug across write/compress/retrieve." },
+      { id: "P05", date: "2025-12", author: "Y. Hu", title: "Memory in the Age of AI Agents", doi: "10.48550/arxiv.2512.13564", pillars: "Continuity · Evolution", maturity: "SURVEY_LIMITS_UNSPECIFIED", insight: "Taxonomy by form (token/parametric/latent), function (factual/experiential/working) & dynamics (formation/evolution/retrieval).", limit: "CSV extract does not enumerate author study limitations." },
+      { id: "P06", date: "2024-10", author: "D. Wu", title: "LongMemEval: Benchmarking Long-Term Interactive Memory", doi: "10.48550/arxiv.2410.10813", pillars: "Continuity · Understanding", maturity: "BENCHMARK_500Q", insight: "500-question benchmark across extraction, multi-session, temporal reasoning, knowledge updates & abstention.", limit: "Pilot eval covered limited commercial systems; sustained interactions still show significant drop." },
+      { id: "P07", date: "2024-02", author: "A. Maharana", title: "Evaluating Very Long-Term Conversational Memory (LoCoMo)", doi: "10.48550/arxiv.2402.17753", pillars: "Continuity", maturity: "BENCHMARK_HYBRID", insight: "Long-context & RAG trail humans badly on long-range temporal reasoning even with structured observations.", limit: "Primarily LLM/hybrid-generated dialogues rather than organic real-world logs." },
+      { id: "P08", date: "2026-04", author: "M. Roynard", title: "The Missing Knowledge Layer in Cognitive Architectures for AI Agents", doi: "10.48550/arxiv.2604.11364", pillars: "Continuity · Understanding · Evolution", maturity: "PROPOSED_ARCH", insight: "Knowledge (supersession), Memory (decay), Wisdom (evidence-gated) & Intelligence (ephemeral) need separate persistence rules.", limit: "Conceptual engineering proposal; no study limitations or empirical benchmarks in CSV." },
+      { id: "P09", date: "2024-11", author: "J. Ding", title: "Understanding World or Predicting Future? Survey of World Models", doi: "10.48550/arxiv.2411.14499", pillars: "Understanding · Intelligence", maturity: "SURVEY", insight: "World models serve two distinct roles: understanding how the world works & simulating futures for decisions.", limit: "Video world models still face fidelity/physics & completeness gaps; full limits list omitted in CSV." },
+      { id: "P10", date: "2024-10", author: "Y. Liang", title: "VisualPredicator: Abstract World Models with Neuro-Symbolic Predicates", doi: "10.48550/arxiv.2410.23156", pillars: "Understanding · Agency · Evolution", maturity: "SIMULATED_PROTO", insight: "Neuro-Symbolic Predicates learn compact, interpretable abstract world models with better OOD generalization.", limit: "Bottlenecked by VLM accuracy evaluating predicates; tested across 5 simulated robotics domains." },
+      { id: "P11", date: "2025-10", author: "Z. Pan", title: "A Survey of AI Scientists", doi: "10.48550/arxiv.2510.23045", pillars: "Intelligence · Evolution · Sovereignty", maturity: "SURVEY", insight: "Tracks transition from single tools to closed-loop AI scientist workflows with self-reflection.", limit: "Weak reproducibility guarantees, limited uncertainty quantification, poor cross-domain generalization & ethics governance." },
+      { id: "P12", date: "2026-06", author: "T. Ding", title: "Autonomous Research Agents: Survey of AI Scientists & Verification Gap", doi: "10.48550/arxiv.2608.05179", pillars: "Sovereignty · Intelligence", maturity: "CODED_CORPUS_AUDIT", insight: "125 screened, 35 included, 26 coded, 24 runnable: 83% release code, ONLY 38% seeds/traces & 38% novelty verification.", limit: "Public coded corpus only; missing disclosures recorded rather than inferred." },
+      { id: "P13", date: "2026-06", author: "Z. Wang", title: "Making AI Scientists Auditable from Evidence to Claim (Xcientist)", doi: "10.48550/arxiv.2606.18874", pillars: "Understanding · Continuity · Sovereignty", maturity: "PROTO_WITH_CONFOUND", insight: "Evidence graph links claims → passages → methods → baselines → validation contracts, lowering claim drift.", limit: "PINN case suffered seed confounding (gated seeds 1,2 vs ungated seed 0)." },
+      { id: "P14", date: "2026-09", author: "S. Rahman", title: "Locating Hidden Failures Makes Long-Horizon Agents More Reliable (Traverse)", doi: "10.48550/arxiv.2609.17930", pillars: "Agency · Sovereignty · Evolution", maturity: "BENCHMARK_2518_TRAJ", insight: "2,518 trajectories / 6,967 mistakes / 78 types: agents rarely self-detect first error; PASSING runs still cause harm!", limit: "Dataset-scope limits not enumerated in CSV extract; recovery tied heavily to environment feedback." },
+      { id: "P15", date: "2026-02", author: "Y. Moslem", title: "Dynamic Model Routing and Cascading for Efficient LLM Inference", doi: "10.48550/arxiv.2603.04445", pillars: "Intelligence · Sovereignty", maturity: "SURVEY", insight: "Routes across independent LLMs by difficulty/preference; cascading escalates only when needed — beats single biggest model.", limit: "Cross-architecture/multimodal generalization remains an open challenge." },
+      { id: "P16", date: "2025-11", author: "T. Liu", title: "Budget-Aware Tool-Use Enables Effective Agent Scaling (BATS)", doi: "10.48550/arxiv.2511.17006", pillars: "Agency · Sovereignty", maturity: "EXPERIMENTAL_FW", insight: "Adding tool budget alone hits a ceiling; explicit Budget Tracker balances exploration vs deepening.", limit: "Evaluated in budget-constrained web-search scope; generalizes only with explicit remaining-budget signals." }
+    ];
+
+    const FACTS = [
+      ["AiForge · mission", "AI Research, Intelligence Architecture & Engineering System — discovers, understands, architects, experiments & engineers intelligence."],
+      ["UniAi · vision", "Sovereign, Persistent, Adaptive Intelligence across 6 pillars: Understanding, Continuity, Intelligence, Agency, Evolution, Sovereignty."],
+      ["UniForge · role", "Builds & evolves Uni Ecosystem (UniAi productization, UniRetail, UniMed, UniGuard, UI, DAG, sandboxing, verification)."],
+      ["Antigravity · role", "Primary execution environment & coding agent running authorized tools and edits."],
+      ["Human Founder · authority", "Final decision authority for consequential, irreversible, financial, security-boundary & promotion actions."],
+      ["AiForge · primary_question", "What is the best way to understand, design and engineer intelligence?"],
+      ["UniForge · primary_question", "What is the best way to design, build and evolve the Uni ecosystem?"],
+      ["UniAi Arch · direction", "State-Centric, Model-Independent Hybrid Cognitive Architecture (ACOA retained as higher-level constitution)."],
+      ["Cognitive State · 8 states", "World · Belief · Goal · Causal · Temporal · Evidence · Self · Commitment."],
+      ["UniMemory · persistence", "L0 Immutable Ledger · L1 Episodic (decay) · L2 Semantic Knowledge (supersession) · L3 Causal/Procedural (evidence-gated) · L4 Self + Commitment Ledger."],
+      ["Correction · MCP", "Communication protocol between models/agents and tools — NOT a cognitive architecture itself."],
+      ["Correction · TabPFN", "Tabular prediction specialist — NOT a general-purpose SQL/Excel intelligence engine."],
+      ["Correction · Span-Pointer", "Task-specific extraction; 22ms/398x claims are implementation-specific until benchmarked locally."],
+      ["Correction · FLUX", "Diffusion/flow-based generative model family — oversimplified to call it direct diffusion successor."],
+      ["Distinction · Persistence", "Persistent Operation ≠ Persistent Memory (needs levels, ticks, checkpoints, Commitment Ledger — P03)."],
+      ["Empirical · Verification Gap", "125 screened, 35 included, 26 coded, 24 runnable: 83% code, 38% seeds/traces, 38% novelty check (P12)."],
+      ["Empirical · Xcientist", "Evidence graph lowers claim drift by reducing unverifiable records (seed confounding caveat in PINN — P13)."],
+      ["Empirical · Traverse", "2,518 trajectories, 6,967 mistakes, 78 failure types: passing runs can still cause harm (P14)."],
+      ["Theory · Missing Knowledge", "Knowledge (supersession) ≠ Memory (decay) ≠ Wisdom (evidence-gated) ≠ Intelligence (ephemeral) (P08)."],
+      ["Empirical · BATS", "Explicit continuous budget tracking needed to balance explore vs deepen (P16)."],
+      ["Decision · Philosophy", "Recommended: All AI fields + Balanced (discovery & engineering) + Both (existing + original)."],
+      ["Programme · Flagship", "Unified Adaptive Cognitive System — 6 research questions, 8 evaluation dimensions."]
+    ];
+
+    const EXTERNALS = [
+      ["ScientistOne", "Cited in prose (May 2026, Chain-of-Evidence, 75-paper audit) — NOT in uploaded 16-paper CSV."],
+      ["FlashScript", "Cited in prose (Oct 2026, neuro-symbolic workflow compilation) — NOT in CSV."],
+      ["SKILL.nb", "Cited in prose (Jun 2026, evidence-gated code compilation + NL fallback) — NOT in CSV."],
+      ["Zep / Graphiti", "Cited in prose (bitemporal KG) — NOT in CSV (concept aligns with UniMemory valid_from/tx_from)."],
+      ["V-JEPA 2", "Cited in prose (Meta physical world model) — NOT in CSV (Horizon 3)."],
+      ["Mamba / SSM / Titans", "Cited in prose (linear sequence / test-time neural memory) — NOT in CSV."],
+      ["Avatar Intelligence", "Cited in prose (2026 delegated autonomy) — NOT in CSV."],
+      ["TabPFN / Span-Pointer / Neuromorphic", "Hardware & speed claims (22ms/398x, SpiNNaker2, BrainScaleS-2) — NOT in CSV; benchmark locally before adoption."]
+    ];
+
+    const RAG_ITEMS = [
+      ...PAPERS.map(p => ({ kind: "PAPER", title: `${p.id} · ${p.title}`, meta: `${p.date} · ${p.author} · ${p.maturity}`, body: p.insight, sub: `Limit: ${p.limit}`, tags: `${p.pillars} | DOI: ${p.doi}` })),
+      ...FACTS.map(([k, v]) => ({ kind: "FACT", title: k, meta: "VISION_KNOWLEDGE · Triplet", body: v, sub: "", tags: "brain_memory.db · semantic_triplets" })),
+      ...EXTERNALS.map(([k, v]) => ({ kind: "EXTERNAL", title: `⚠ ${k}`, meta: "EXTERNAL_NOT_IN_CSV · Unverified", body: v, sub: "Verify primary PDF/DOI before citing metrics as established.", tags: "provenance gap" }))
+    ];
+
+    const DAGS = {
+      lifecycle: [
+        { id: "L1", title: "Observe / Frame", status: "proposed", deps: [], desc: "Frame research question, human intent, constraints, CPU/RAM budgets, and existing evidence.", refs: "P03, P16" },
+        { id: "L2", title: "Field Discovery (Discover)", status: "partial", deps: ["L1"], desc: "Investigate worldwide papers, repos, datasets & prior art. Local CSV (16 papers) loaded in UniMemory RAG.", refs: "P11, P12" },
+        { id: "L3", title: "Knowledge & Evidence Spine", status: "partial", deps: ["L2"], desc: "Persist claims, contradictions, temporal validity & provenance. UniMemory already has rag_evidence_ledger & bitemporal triplets; Claim-Drift engine still missing.", refs: "P08, P13" },
+        { id: "L4", title: "Gap Discovery & Hypothesis", status: "missing", deps: ["L3"], desc: "Separate lit-review from independent hypothesis generation to avoid groupthink bias.", refs: "P02, P12" },
+        { id: "L5", title: "Architect (AF-IR Spec)", status: "missing", deps: ["L4"], desc: "Convert hypotheses into typed, versioned, machine-checkable cognitive specs (AF-IR).", refs: "P01, P02, P08" },
+        { id: "L6", title: "Experiment & Simulate", status: "partial", deps: ["L5"], desc: "Run controlled prototypes, ablations, seeds & benchmarks. UniExec sandbox ready except host cgroup v2 delegation.", refs: "P06, P07, P10, P14" },
+        { id: "L7", title: "Independent Assurance", status: "built", deps: ["L6"], desc: "Proposer ≠ Judge! UniVerify Z3, Law-000, mutation worker & human final approval active locally.", refs: "P12, P13, P14" },
+        { id: "L8", title: "Engineering Handoff & Evolve", status: "partial", deps: ["L7"], desc: "Hand validated specs to UniForge via dialogue_orchestrator.py (expects live aiforge.mcp_server) → productize & feed outcomes back to L3.", refs: "P03, P15, P16" }
+      ],
+      aiforge: [
+        { id: "M0", title: "M0 · Research Constitution & Operating Model", status: "partial", deps: [], desc: "GitHub AiForge has 4-file v0.1.0 charter; lock All Fields + Balanced + Both + 6-pillar alignment.", refs: "AGENTS.md" },
+        { id: "M1", title: "M1 · Research Intelligence Foundation", status: "partial", deps: ["M0"], desc: "Paper/repo/benchmark ingestion; offline 16-paper SciSpace CSV already indexed in brain_memory.db.", refs: "P11, P12" },
+        { id: "M2", title: "M2 · Evidence & Knowledge Fabric", status: "partial", deps: ["M1"], desc: "Reuse UniMemory rag_evidence_ledger + add Xcientist Claim-Drift checks & 7-tier maturity enum.", refs: "P08, P13" },
+        { id: "M3", title: "M3 · Discovery & Architecture Engine (AF-IR)", status: "missing", deps: ["M2"], desc: "Build minimal aiforge.mcp_server + AF-IR v0.1 schema so UniForge dialogue_orchestrator runs live.", refs: "P02, P13" },
+        { id: "M4", title: "M4 · Experimental Research Lab", status: "missing", deps: ["M3"], desc: "Reproducible seed tracking, ablations, LongMemEval / Traverse harness inside sandboxed runtime.", refs: "P06, P12, P14" },
+        { id: "M5", title: "M5 · Independent Assurance", status: "built", deps: ["M4"], desc: "Reuse UniVerify / UniReview gates + distinct reviewer rules before any architecture promotion.", refs: "P12, P13, P14" },
+        { id: "M6", title: "M6 · UniAi Flagship Research Programme", status: "proposed", deps: ["M5"], desc: "Unified Adaptive Cognitive System — test all 6 questions across 8 evaluation dimensions.", refs: "P01–P16" },
+        { id: "M7", title: "M7 · Continuous Research Evolution", status: "proposed", deps: ["M6"], desc: "Clocked, budget-aware long-horizon research campaigns with rollback.", refs: "P03, P16" }
+      ],
+      uniai: [
+        { id: "P0a", title: "P0 · Persistent Cognitive Runtime", status: "missing", deps: [], desc: "Levels, clocked ticks, durable checkpoints & Commitment Ledger (separate from semantic memory).", refs: "P03, P14" },
+        { id: "P0b", title: "P0 · Governed Memory & State (L0–L4)", status: "built", deps: [], desc: "UniMemory (106 py) already provides FTS5, bitemporal triplets & evidence ledger; add P08 decay/supersession rules.", refs: "P04, P05, P06, P08" },
+        { id: "P0c", title: "P0 · Decision & Verification Kernel", status: "built", deps: ["P0b"], desc: "UniGov (107 py) + UniVerify (49 py) enforce DAG, Z3 bounds, Law-000 & human approval.", refs: "P01, P12, P14" },
+        { id: "P1a", title: "P1 · Adaptive Capability Routing", status: "partial", deps: ["P0c"], desc: "Task/risk/uncertainty routing + budget tracking (BATS) across deterministic rules, SLM, cloud & tools.", refs: "P15, P16" },
+        { id: "P1b", title: "P1 · Verified Procedural Skills", status: "built", deps: ["P0b", "P0c"], desc: "UniSkill (43 py) compiles/routes reusable skills with evidence-gated promotion.", refs: "P01, P03" },
+        { id: "P1c", title: "P1 · Digital World Model & Epistemic Actions", status: "proposed", deps: ["P0a", "P0b"], desc: "Structured causal/temporal state + active 'what do I need to know?' queries.", refs: "P09, P10" },
+        { id: "P2", title: "P2 · Continual Learning & Multimodal", status: "proposed", deps: ["P1a", "P1b", "P1c"], desc: "Safe online adaptation from verified experience without constant full retraining.", refs: "P03, P04, P10" },
+        { id: "P3", title: "P3 · Embodied / VLA & Neuromorphic", status: "proposed", deps: ["P2"], desc: "Physical world models, robotics VLA & event-driven low-power hardware (future horizon).", refs: "P09, P10" }
+      ]
+    };
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+        ['mindmap', 'rag', 'dag', 'analysis'].forEach(id => {
+          document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== target);
+        });
+      });
+    });
+
+    // Mindmap render
+    function renderMindmap() {
+      const root = document.getElementById('mindmap-root');
+      root.innerHTML = MINDMAP.map((group, idx) => `
+        <details class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden ${group.badgeClass}" ${idx < 2 ? 'open' : ''}>
+          <summary class="p-3.5 flex items-center justify-between gap-2 hover:bg-[var(--content)]">
+            <div class="min-w-0">
+              <div class="font-bold text-sm flex items-center gap-2"><span class="chev text-[var(--muted-foreground)]">▸</span><span>${group.title}</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5 pl-4">${group.note}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)] text-xs font-mono shrink-0">${group.badge}</span>
+          </summary>
+          <div class="px-3.5 pb-3.5 pt-2 border-t border-[var(--card-border)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            ${group.children.map(c => `
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+                <div class="font-semibold text-[var(--foreground)]">${c.title}</div>
+                <div class="text-[var(--muted-foreground)] mt-1 leading-relaxed">${c.detail}</div>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      `).join('');
+    }
+    document.getElementById('mm-expand-all').onclick = () => document.querySelectorAll('#mindmap-root details').forEach(d => d.open = true);
+    document.getElementById('mm-collapse-all').onclick = () => document.querySelectorAll('#mindmap-root details').forEach(d => d.open = false);
+
+    // RAG Explorer
+    let ragFilter = 'ALL';
+    function renderRag() {
+      const q = (document.getElementById('rag-search').value || '').toLowerCase().trim();
+      const filtered = RAG_ITEMS.filter(item => {
+        if (ragFilter !== 'ALL' && item.kind !== ragFilter) return false;
+        if (!q) return true;
+        return `${item.title} ${item.meta} ${item.body} ${item.sub} ${item.tags}`.toLowerCase().includes(q);
+      });
+      document.getElementById('rag-count').textContent = `Showing ${filtered.length} / ${RAG_ITEMS.length} items`;
+      const list = document.getElementById('rag-list');
+      list.innerHTML = filtered.map(item => {
+        const cls = item.kind === 'PAPER' ? 'status-built' : item.kind === 'FACT' ? 'status-proposed' : 'status-missing';
+        return `
+          <article class="bg-[var(--card)] border border-[var(--border)] ${cls} rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-bold text-[var(--foreground)] leading-snug">${item.title}</h3>
+              <span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)] font-mono shrink-0">${item.kind}</span>
+            </div>
+            <div class="text-[var(--muted-foreground)] font-mono">${item.meta}</div>
+            <p class="text-[var(--foreground)] leading-relaxed">${item.body}</p>
+            ${item.sub ? `<p class="text-[var(--muted-foreground)] leading-relaxed">${item.sub}</p>` : ''}
+            <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">${item.tags}</div>
+          </article>
+        `;
+      }).join('');
+    }
+    document.getElementById('rag-search').addEventListener('input', renderRag);
+    document.querySelectorAll('#tab-rag .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ragFilter = btn.dataset.filter;
+        document.querySelectorAll('#tab-rag .pill-btn').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+        renderRag();
+      });
+    });
+
+    // DAG Explorer
+    let activeTrack = 'lifecycle';
+    function renderDag() {
+      const nodes = DAGS[activeTrack];
+      const container = document.getElementById('dag-nodes');
+      container.innerHTML = nodes.map((n, i) => `
+        <button data-node-idx="${i}" class="w-full text-left bg-[var(--card)] border border-[var(--border)] status-${n.status} rounded-xl p-3 hover:bg-[var(--content)] transition text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-[var(--foreground)]">${n.title}</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)] font-mono uppercase shrink-0">${n.status}</span>
+          </div>
+          <div class="text-[var(--muted-foreground)] mt-1">
+            Deps: <span class="font-mono text-[var(--foreground)]">${n.deps.length ? n.deps.join(', ') : 'NONE (root)'}</span>
+            · Evidence: <span class="font-mono text-[var(--foreground)]">${n.refs}</span>
+          </div>
+        </button>
+        ${i < nodes.length - 1 ? '<div class="text-center text-xs text-[var(--muted-foreground)] leading-none">↓</div>' : ''}
+      `).join('');
+
+      const showDetail = (n) => {
+        document.getElementById('dag-detail').innerHTML = `
+          <div class="text-[var(--muted-foreground)] font-mono uppercase">${activeTrack} · ${n.id}</div>
+          <h3 class="text-sm font-bold text-[var(--foreground)]">${n.title}</h3>
+          <div class="inline-block px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)] font-mono uppercase">${n.status}</div>
+          <p class="text-[var(--foreground)] leading-relaxed pt-1">${n.desc}</p>
+          <div class="pt-2 border-t border-[var(--card-border)] space-y-1 text-[var(--muted-foreground)]">
+            <div><strong class="text-[var(--foreground)]">Depends on:</strong> ${n.deps.length ? n.deps.join(', ') : 'Root node'}</div>
+            <div><strong class="text-[var(--foreground)]">Evidence / Papers:</strong> ${n.refs}</div>
+          </div>
+        `;
+      };
+
+      container.querySelectorAll('button[data-node-idx]').forEach(btn => {
+        btn.addEventListener('click', () => showDetail(nodes[Number(btn.dataset.nodeIdx)]));
+      });
+      if (nodes.length) showDetail(nodes[0]);
+    }
+    document.querySelectorAll('.dag-track').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTrack = btn.dataset.track;
+        document.querySelectorAll('.dag-track').forEach(b => b.dataset.active = (b === btn) ? 'true' : 'false');
+        renderDag();
+      });
+    });
+
+    renderMindmap();
+    renderRag();
+    renderDag();
+  </script>
+</body>
+</html>

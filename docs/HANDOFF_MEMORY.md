@@ -116,9 +116,11 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 agy plugin validate --strict .
 ```
 
+**Full sanitized conversation & artifact archive:** See [`docs/memory/README.md`](memory/README.md) and [`docs/memory/CONVERSATION_LOG.md`](memory/CONVERSATION_LOG.md) (all 7 sanitized plans, audits, briefing pack, and mindmap HTML are stored in `docs/memory/`).
+
 **Paste this first message to Antigravity on your laptop:**
 ```text
-Read docs/HANDOFF_MEMORY.md and docs/ADR-001.md first.
+Read docs/HANDOFF_MEMORY.md, docs/ADR-001.md, and docs/memory/CONVERSATION_LOG.md first.
 We are on branch feat/v2.5-unified-core (Draft PR #3) of UniAiOwner/AiForge.
 Run:
 1. PYTHONPATH=src python3 -m unittest discover -s tests -v
