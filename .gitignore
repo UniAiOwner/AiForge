@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+.venv-verify/
 venv/
 .env
 .env.*
@@ -15,7 +16,20 @@ dist/
 build/
 *.sqlite
 *.sqlite3
+*.sqlite-*
 *.db
+*.db-*
+*.jsonl
+*.pem
+*.key
+*.p12
+ledger/
+experiments/*.jsonl
 data/
+dev_logs.txt
+uv.lock
 .cache/
 .DS_Store
+
+# Local archived reference files (never committed)
+_archive/

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "aiforge": {
+      "command": "python3",
+      "args": ["-u", "-m", "aiforge.mcp_server"],
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONPATH": "src"
+      }
+    }
+  }
+}
