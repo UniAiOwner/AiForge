@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aiforge"
+version = "0.1.0"
+description = "Standalone offline AI research, search, and MCP workspace (v2.1 pure stdlib core)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary (archived UniForge reference files keep upstream licenses; see PROVENANCE.md and LICENSES/unigov-LICENSE)" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+aiforge-mcp = "aiforge.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

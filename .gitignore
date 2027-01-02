@@ -19,3 +19,6 @@ build/
 data/
 .cache/
 .DS_Store
+
+# Local archived reference files (never committed)
+_archive/
