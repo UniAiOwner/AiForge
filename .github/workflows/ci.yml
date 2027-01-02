@@ -1,0 +1,53 @@
+name: aiforge-ci
+on:
+  pull_request: { branches: [main] }
+  push: { branches: [main, "feat/v2.5-*"] }
+permissions: { contents: read }
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      # Note: `agy plugin validate --strict .` is BLOCKED on headless runners (agy binary absent).
+      - name: Required files, ADR cap, forbidden paths & secret regex gate
+        run: |
+          for f in LICENSES/unigov-LICENSE PROVENANCE.md docs/ADR-001.md; do
+            test -f "$f" || { echo "FAIL: missing required file $f"; exit 1; }
+          done
+          test "$(wc -l < docs/ADR-001.md)" -lt 100 || { echo "FAIL: docs/ADR-001.md >= 100 lines"; exit 1; }
+          if git ls-files | grep -vE '^\.env\.example$' | grep -Eq '^(data/|_archive/|\.venv(-verify)?/|venv/|ledger/|\.env(\.|$))|\.(db|db-wal|db-shm|sqlite|sqlite3|sqlite-wal|sqlite-shm|jsonl|pem|key|p12)$|^(dev_logs\.txt|uv\.lock)$'; then
+            echo "FAIL: forbidden path tracked"; exit 1; fi
+          if git grep -Pn '(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|FIREBASE_TOKEN\s*[:=]\s*["'\'']?[^$\s"'\'']{8,}|GOOGLE_APPLICATION_CREDENTIALS\s*[:=]\s*["'\'']?/|/home/antigravity|/home/uniai|/media/uniai|2501\.00001|2401\.00001|UniAI-Founder-Edition/issues/|issue_48_sample\.json|scispace_papers\.csv)' -- . ':!.github/workflows/ci.yml'; then
+            echo "FAIL: secret/private-ref/stale-path/placeholder hit"; exit 1; fi
+      - name: Pure-stdlib AST import audit (src/aiforge)
+        run: |
+          python - <<'EOF'
+          import ast, pathlib, sys
+          stdlib = sys.stdlib_module_names
+          bad = []
+          for p in sorted(pathlib.Path("src/aiforge").rglob("*.py")):
+              t = ast.parse(p.read_text(encoding="utf-8"), str(p))
+              for n in ast.walk(t):
+                  if isinstance(n, ast.Import):
+                      for a in n.names:
+                          top = a.name.split(".")[0]
+                          if top not in stdlib and top != "aiforge":
+                              bad.append((str(p), n.lineno, top))
+                  elif isinstance(n, ast.ImportFrom) and n.level == 0 and n.module:
+                      top = n.module.split(".")[0]
+                      if top not in stdlib and top != "aiforge":
+                          bad.append((str(p), n.lineno, top))
+          if bad:
+              raise SystemExit(f"Non-stdlib imports in src/aiforge: {bad}")
+          print("OK: 0 non-stdlib imports in src/aiforge/")
+          EOF
+      - name: Ruff critical + hygiene
+        uses: astral-sh/ruff-action@v3
+        with:
+          args: check --select E9,F63,F7,F82,F401,F841,F541,E402,W src tests benchmarks
+      - name: Clean-clone stdlib unittest (no data/)
+        env: { PYTHONPATH: src, PYTHONDONTWRITEBYTECODE: "1" }
+        run: python -m unittest discover -s tests -v

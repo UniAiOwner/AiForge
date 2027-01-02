@@ -1,0 +1,90 @@
+{
+  "budgets_ms": {
+    "arm_a_ms": 25.0,
+    "arm_c_ladder_ms": [
+      50,
+      250,
+      1000
+    ],
+    "pass_watchdog_s": 60.0,
+    "worker_encode_cap_ms": 500.0
+  },
+  "code_sha256": {
+    "generators.py": "2d570a461879766cd11b3f56cfe341be3daf1c8e444fe56a85dfd5fc8539d390",
+    "heuristics.py": "a39e8fc0adb29810b744a549617e31aa536f8430d4c636f6f4c0f9b683620c22",
+    "runner.py": "88702e7d44157c889135fce14622e9233632a47f337612103208adf2b82046ee",
+    "stats.py": "8ad53dcb84cc74f6219db0c91df136ebdea81f6a5503d6f72df3070dded67be1",
+    "verifier.py": "2ff8c82b2ab4c4fb711691ab28adb157490a40919ee59c9f6cd9dddefc427e81",
+    "verify_worker.py": "86c13cb7c184963de2f9e4f08c16ea6582460b018c80b2d8352f8e1b643f4db2"
+  },
+  "counts": {
+    "adversarial": 150,
+    "dev": 30,
+    "test": 120,
+    "valid_bases": 150
+  },
+  "dataset_sha256": {
+    "adversarial_sha256": "51977add10308cbdf3ac393c874cb87d94aae721cde89a893a4ee3a847f1c493",
+    "dev_sha256": "6a28fb093275766db9e6bb22a12966defc3ef72da4a107a7ab9ba5de62eaca8c",
+    "test_sha256": "edfef34ff43beade89743506f545f2c90aa772203113061ed329ee5e5bdf80c7",
+    "valid_bases_sha256": "c315dfd420492917eda0ff3be7eedd2daf05ea9e64f37150a990666b78d8b00c"
+  },
+  "families": [
+    "F1_scheduling",
+    "F2_coloring",
+    "F3_mkp"
+  ],
+  "git_sha": "2c721111bea1ab4fc3922f6f5e75403f69ad04f3",
+  "kill_rules": {
+    "H1": {
+      "max_fa": 0,
+      "max_fa_wilson_ub": 0.025,
+      "max_fr": 0,
+      "max_verify_p95_ms": 5.0
+    },
+    "H2a": {
+      "max_arm_a_p95_ms": 25.0,
+      "max_arm_a_rss_mb": 40.0,
+      "max_arm_c_wall_p95_ms_250": 450.0,
+      "max_mcnemar_p": 0.01,
+      "max_to_rate_1000": 0.2,
+      "max_to_rate_250": 0.35,
+      "max_worker_rss_mb": 256.0,
+      "min_boot_lb_pts": 10.0,
+      "min_delta_pts": 20.0
+    },
+    "H2b": {
+      "planted_f2_role": "descriptive_only_n20",
+      "union_known_sat_max_mcnemar_p": 0.05,
+      "union_known_sat_min_boot_lb": 0.0
+    },
+    "H3": {
+      "max_arm_a_median_gap": 0.05,
+      "min_n200_boot_lb_speedup": 3.0,
+      "min_n200_median_speedup": 5.0
+    },
+    "H4": {
+      "max_arm_c_sat_rejected": 0
+    }
+  },
+  "schema_version": "aiforge-bench-manifest/1.0",
+  "seeds": {
+    "adversarial_base": 50000,
+    "adversarial_per_family": 50,
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20270102,
+    "dev_base": 10000,
+    "dev_per_cell": 2,
+    "test_base": 90000,
+    "test_per_cell": 8
+  },
+  "sizes": [
+    10,
+    25,
+    50,
+    100,
+    200
+  ],
+  "z3_major_minor": "5.5",
+  "z3_version_pin": "5.5.0.0"
+}
